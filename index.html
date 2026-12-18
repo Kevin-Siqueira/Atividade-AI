@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IssoProcura</title>
+    <!-- Aplica o tema salvo imediatamente antes de renderizar -->
+    <script>
+        (function() {
+            const saved = localStorage.getItem('issoprocura_theme') || localStorage.getItem('cosearch_theme');
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                document.documentElement.classList.remove('light');
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.documentElement.classList.add('light');
+            }
+        })();
+    </script>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+                    },
+                    colors: {
+                        gBlue: '#4285F4',
+                        gRed: '#EA4335',
+                        gYellow: '#FBBC05',
+                        gGreen: '#34A853',
+                    },
+                    boxShadow: {
+                        'google': '0 1px 6px rgba(32,33,36,.28)',
+                        'google-hover': '0 2px 12px rgba(32,33,36,.20)',
+                        'google-dark': '0 1px 6px rgba(0,0,0,.6)',
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Marked.js para renderização de Markdown -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <style>
+        /* Estilos customizados para suavidade e estética */
+        body {
+            font-family: 'Inter', sans-serif;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        /* Animação do indicador de digitação */
+        .typing-dot {
+            animation: typingBounce 1.4s infinite ease-in-out both;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typingBounce {
+            0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+
+        /* Estilização refinada do Markdown renderizado */
+        .markdown-body p {
+            margin-bottom: 0.75rem;
+            line-height: 1.65;
+        }
+        .markdown-body p:last-child {
+            margin-bottom: 0;
+        }
+        .markdown-body ul, .markdown-body ol {
+            margin: 0.5rem 0 0.75rem 1.5rem;
+        }
+        .markdown-body ul { list-style-type: disc; }
+        .markdown-body ol { list-style-type: decimal; }
+        .markdown-body li {
+            margin-bottom: 0.35rem;
+            line-height: 1.55;
+        }
+        .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+            font-weight: 600;
+            margin-top: 1.1rem;
+            margin-bottom: 0.5rem;
+        }
+        .markdown-body h1 { font-size: 1.25rem; }
+        .markdown-body h2 { font-size: 1.125rem; }
+        .markdown-body h3 { font-size: 1rem; }
+        .markdown-body a {
+            color: #1a73e8;
+            text-decoration: underline;
+        }
+        .dark .markdown-body a {
+            color: #8ab4f8;
+        }
+        .markdown-body blockquote {
+            border-left: 3px solid #dadce0;
+            padding-left: 0.875rem;
+            color: #5f6368;
+            margin: 0.75rem 0;
+        }
+        .dark .markdown-body blockquote {
+            border-left-color: #3c4043;
+            color: #9aa0a6;
+        }
+        .markdown-body code:not(pre code) {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+            background-color: #f1f3f4;
+            color: #d93025;
+            padding: 0.15rem 0.35rem;
+            border-radius: 0.375rem;
+        }
+        .dark .markdown-body code:not(pre code) {
+            background-color: #303134;
+            color: #f28b82;
+        }
+        .code-block-wrapper {
+            margin: 0.875rem 0;
+            border-radius: 0.75rem;
+            overflow: hidden;
+            border: 1px solid #dadce0;
+            background-color: #1e1e2e;
+        }
+        .dark .code-block-wrapper {
+            border-color: #3c4043;
+            background-color: #16161e;
+        }
+        .code-block-wrapper pre {
+            margin: 0;
+            padding: 1rem;
+            overflow-x: auto;
+            color: #cdd6f4;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        /* Scrollbar discreta */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #dadce0;
+            border-radius: 4px;
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #5f6368;
+        }
+    </style>
+</head>
+<body class="bg-white dark:bg-[#202124] text-[#202124] dark:text-[#e8eaed] min-h-screen flex flex-col">
+
+    <!-- Notificação Toast Flutuante (substitui alert) -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-4 opacity-0">
+        <div class="bg-[#202124] dark:bg-[#e8eaed] text-white dark:text-[#202124] px-4 py-2.5 rounded-full shadow-lg text-sm font-medium flex items-center gap-2">
+            <span id="toast-icon"></span>
+            <span id="toast-message"></span>
+        </div>
+    </div>
+
+    <!-- Cabeçalho Superior (Modo Home) -->
+    <header id="home-header" class="w-full px-4 sm:px-6 py-3 flex items-center justify-between transition-opacity duration-200">
+        <div class="flex items-center gap-2">
+            <span id="api-status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50 cursor-pointer hover:opacity-80 transition" onclick="openSettings()">
+                <span class="w-2 h-2 rounded-full bg-amber-500"></span>
+                Modo Demonstração
+            </span>
+        </div>
+        <div class="flex items-center gap-2">
+            <!-- Alternar Tema -->
+            <button id="theme-toggle-home" onclick="toggleTheme()" class="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-[#303134] text-gray-600 dark:text-gray-300 transition" title="Alternar modo claro/escuro" aria-label="Alternar tema">
+                <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+            </button>
+            <!-- Botão Configurações -->
+            <button onclick="openSettings()" class="p-2.5 rounded-full hover:bg-gray-100 dark:hover:bg-[#303134] text-gray-600 dark:text-gray-300 transition" title="Configurações da API" aria-label="Configurações da API">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Cabeçalho Fixo (Modo Conversa / Resultados) -->
+    <header id="chat-header" class="hidden sticky top-0 z-30 w-full bg-white/95 dark:bg-[#202124]/95 backdrop-blur-md border-b border-gray-200 dark:border-[#3c4043] px-4 sm:px-6 py-3">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center gap-3 sm:gap-6">
+            <div class="w-full sm:w-auto flex items-center justify-between sm:justify-start">
+                <!-- Logo Menor -->
+                <button onclick="resetToHome()" class="text-2xl font-bold tracking-tight select-none flex items-center focus:outline-none" title="Voltar para o início">
+                    <span class="text-gBlue">I</span><span class="text-gRed">s</span><span class="text-gYellow">s</span><span class="text-gBlue">o</span><span class="text-gGreen">P</span><span class="text-gRed">r</span><span class="text-gBlue">o</span><span class="text-gYellow">c</span><span class="text-gGreen">u</span><span class="text-gRed">r</span><span class="text-gBlue">a</span>
+                </button>
+                <!-- Ações no Mobile -->
+                <div class="flex sm:hidden items-center gap-1">
+                    <button onclick="newConversation()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-[#303134] text-gray-600 dark:text-gray-300" title="Nova conversa">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    </button>
+                    <button onclick="toggleTheme()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-[#303134] text-gray-600 dark:text-gray-300" title="Alternar tema">
+                        <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                        <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                    </button>
+                    <button onclick="openSettings()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-[#303134] text-gray-600 dark:text-gray-300" title="Configurações">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Barra de Pesquisa no Topo -->
+            <form onsubmit="handleChatSubmit(event)" class="w-full sm:flex-1 max-w-2xl">
+                <div class="flex items-center w-full bg-white dark:bg-[#303134] border border-gray-200 dark:border-transparent rounded-full px-4 py-2 shadow-sm hover:shadow-google dark:hover:shadow-google-dark focus-within:shadow-google dark:focus-within:shadow-google-dark transition">
+                    <svg class="w-4 h-4 text-gray-400 mr-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                    <input id="chat-input" type="text" autocomplete="off" placeholder="Faça uma pergunta de acompanhamento ao Copilot..." class="w-full bg-transparent outline-none text-sm text-[#202124] dark:text-[#e8eaed] placeholder-gray-500 dark:placeholder-gray-400">
+                    <button type="submit" class="ml-2 p-1.5 rounded-full text-gBlue hover:bg-blue-50 dark:hover:bg-blue-900/30 transition" title="Enviar">
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                    </button>
+                </div>
+            </form>
+
+            <!-- Ações no Desktop -->
+            <div class="hidden sm:flex items-center gap-2 ml-auto">
+                <button onclick="newConversation()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-gray-100 dark:bg-[#303134] hover:bg-gray-200 dark:hover:bg-[#3c4043] text-gray-700 dark:text-gray-200 transition" title="Limpar conversa e iniciar nova busca">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                    Nova Busca
+                </button>
+                <button onclick="toggleTheme()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-[#303134] text-gray-600 dark:text-gray-300 transition" title="Alternar tema">
+                    <svg class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
+                    <svg class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+                </button>
+                <button onclick="openSettings()" class="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-[#303134] text-gray-600 dark:text-gray-300 transition" title="Configurações da API">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Tela Inicial (Estilo Google Search) -->
+    <main id="home-view" class="flex-1 flex flex-col items-center justify-center px-4 -mt-12 transition-all duration-300">
+        <!-- Logo IssoProcura inspirado no Google -->
+        <div class="mb-7 text-center select-none">
+            <h1 class="text-5xl sm:text-7xl font-bold tracking-tight">
+                <span class="text-gBlue">I</span><span class="text-gRed">s</span><span class="text-gYellow">s</span><span class="text-gBlue">o</span><span class="text-gGreen">P</span><span class="text-gRed">r</span><span class="text-gBlue">o</span><span class="text-gYellow">c</span><span class="text-gGreen">u</span><span class="text-gRed">r</span><span class="text-gBlue">a</span>
+            </h1>
+        </div>
+
+        <!-- Barra de Pesquisa Central -->
+        <form onsubmit="handleHomeSubmit(event)" class="w-full max-w-xl">
+            <div class="flex items-center w-full bg-white dark:bg-[#303134] border border-gray-200 dark:border-transparent rounded-full px-5 py-3.5 shadow-sm hover:shadow-google-hover dark:hover:shadow-google-dark focus-within:shadow-google dark:focus-within:shadow-google-dark transition duration-200">
+                <svg class="w-5 h-5 text-gray-400 mr-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+                <input id="home-input" type="text" autofocus autocomplete="off" placeholder="Pergunte qualquer coisa ou peça um código..." class="w-full bg-transparent outline-none text-base text-[#202124] dark:text-[#e8eaed] placeholder-gray-500 dark:placeholder-gray-400">
+                <button type="submit" class="ml-2 p-1.5 rounded-full text-gBlue hover:bg-blue-50 dark:hover:bg-blue-900/30 transition" title="Enviar ao Copilot">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+                </button>
+            </div>
+
+            <!-- Botões abaixo da barra -->
+            <div class="flex flex-wrap items-center justify-center gap-3 mt-7">
+                <button type="submit" onclick="setMode('default')" class="px-5 py-2.5 text-sm font-medium bg-[#f8f9fa] dark:bg-[#303134] text-[#3c4043] dark:text-[#e8eaed] border border-transparent hover:border-[#dadce0] dark:hover:border-[#5f6368] hover:shadow-sm rounded-md transition">
+                    Perguntar ao Copilot
+                </button>
+                <button type="button" onclick="triggerCodeMode()" class="px-5 py-2.5 text-sm font-medium bg-[#f8f9fa] dark:bg-[#303134] text-[#3c4043] dark:text-[#e8eaed] border border-transparent hover:border-[#dadce0] dark:hover:border-[#5f6368] hover:shadow-sm rounded-md transition">
+                    Modo Criativo / Código
+                </button>
+            </div>
+        </form>
+    </main>
+
+    <!-- Área de Conversa / Resultados -->
+    <main id="chat-view" class="hidden flex-1 w-full max-w-4xl mx-auto px-4 sm:px-6 py-6">
+        <div id="messages-container" class="flex flex-col gap-6 pb-12">
+            <!-- As mensagens serão inseridas dinamicamente aqui -->
+        </div>
+    </main>
+
+    <!-- Rodapé Discreto (Modo Home) -->
+    <footer id="home-footer" class="w-full bg-[#f2f2f2] dark:bg-[#171717] text-[#70757a] dark:text-[#9aa0a6] text-xs px-6 py-3 flex flex-col sm:flex-row items-center justify-between gap-2 border-t border-gray-200 dark:border-[#3c4043]">
+        <div>Privacidade em primeiro lugar: a chave da API fica no servidor e não é enviada ao navegador.</div>
+        <div class="flex items-center gap-4">
+            <button onclick="openSettings()" class="hover:underline">Configurações</button>
+        </div>
+    </footer>
+
+    <!-- Modal de Configurações da API -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+        <div class="bg-white dark:bg-[#292a2d] w-full max-w-lg rounded-2xl shadow-2xl border border-gray-200 dark:border-[#3c4043] overflow-hidden transform transition-all">
+            <!-- Cabeçalho do Modal -->
+            <div class="px-6 py-4 border-b border-gray-200 dark:border-[#3c4043] flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="p-2 rounded-lg bg-blue-50 dark:bg-blue-900/30 text-gBlue">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-semibold">Configurações da API</h2>
+                        <p class="text-xs text-gray-500 dark:text-gray-400">GitHub Models / Copilot (compatível com OpenAI)</p>
+                    </div>
+                </div>
+                <button onclick="closeSettings()" class="p-1.5 rounded-full hover:bg-gray-100 dark:hover:bg-[#3c4043] text-gray-500 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <!-- Corpo do Modal -->
+            <form onsubmit="closeSettings(); return false;" class="p-6 space-y-4">
+                <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800/40 text-xs text-blue-800 dark:text-blue-200 leading-relaxed">
+                    <strong>Segurança:</strong> Sua chave fica no servidor, dentro do arquivo <code>.env</code>. O navegador envia apenas as mensagens para <code>/api/chat</code>.
+                </div>
+
+                <div class="p-4 rounded-xl border border-gray-200 dark:border-[#3c4043] space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-medium text-gray-700 dark:text-gray-300">Estado do servidor</span>
+                        <span id="settings-status" class="text-xs"></span>
+                    </div>
+                    <div class="text-xs text-gray-500 dark:text-gray-400">
+                        Modelo: <span id="settings-model" class="font-mono"></span>
+                    </div>
+                    <p class="text-xs text-gray-500 dark:text-gray-400 leading-relaxed">
+                        Configure <code>GITHUB_MODELS_TOKEN</code>, reinicie com <code>npm start</code> e mantenha o arquivo <code>.env</code> fora do controle de versão.
+                    </p>
+                </div>
+
+                <div class="flex items-center justify-end pt-3 border-t border-gray-200 dark:border-[#3c4043]">
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="closeSettings()" class="px-4 py-2 text-xs font-medium rounded-full bg-gray-100 dark:bg-[#3c4043] hover:bg-gray-200 dark:hover:bg-[#4f5357] transition">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="px-5 py-2 text-xs font-medium rounded-full bg-gBlue text-white hover:bg-blue-600 shadow-sm transition">
+                            Entendido
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // Estado Global & Configurações Padrão
+        // ============================================================
+        const DEFAULT_MODEL = 'gpt-4o';
+
+        let currentConfig = {
+            model: DEFAULT_MODEL,
+            configured: false
+        };
+
+        let conversationHistory = [];
+        let activeMode = 'default'; // 'default' ou 'code'
+        let isRequesting = false;
+
+        // ============================================================
+        // Inicialização
+        // ============================================================
+        document.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            setupMarked();
+            loadServerStatus();
+        });
+
+        // Configuração do Marked.js para blocos de código com botão Copiar e proteção contra XSS
+        function setupMarked() {
+            const renderer = new marked.Renderer();
+
+            // Escapa qualquer HTML bruto retornado pelo modelo para prevenir XSS
+            renderer.html = function (htmlObj) {
+                const rawHtml = typeof htmlObj === 'object' ? htmlObj.text : htmlObj;
+                return escapeHtml(rawHtml);
+            };
+
+            renderer.code = function (codeObj, langStr) {
+                // Compatibilidade entre versões do marked (v12+ passa objeto)
+                const rawCode = typeof codeObj === 'object' ? codeObj.text : codeObj;
+                const lang = (typeof codeObj === 'object' ? codeObj.lang : langStr) || 'texto';
+                const escapedCode = escapeHtml(rawCode);
+                const encodedForCopy = encodeURIComponent(rawCode);
+
+                return `
+                    <div class="code-block-wrapper">
+                        <div class="flex items-center justify-between px-3.5 py-1.5 bg-[#181825] dark:bg-[#11111b] border-b border-gray-700/60 text-xs text-gray-300">
+                            <span class="font-mono uppercase tracking-wider text-[11px] text-gray-400">${escapeHtml(lang)}</span>
+                            <button type="button" onclick="copyCode(this, '${encodedForCopy}')" class="flex items-center gap-1 px-2 py-0.5 rounded hover:bg-white/10 text-gray-300 hover:text-white transition text-[11px]">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                                <span>Copiar</span>
+                            </button>
+                        </div>
+                        <pre><code>${escapedCode}</code></pre>
+                    </div>
+                `;
+            };
+            marked.setOptions({
+                renderer: renderer,
+                breaks: true,
+                gfm: true
+            });
+        }
+
+        function escapeHtml(text) {
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Copiar código usando fallback seguro para iFrame
+        function copyCode(button, encodedCode) {
+            const text = decodeURIComponent(encodedCode);
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                const span = button.querySelector('span');
+                const original = span.textContent;
+                span.textContent = 'Copiado!';
+                showToast('Código copiado para a área de transferência!');
+                setTimeout(() => { span.textContent = original; }, 2000);
+            } catch (err) {
+                showToast('Não foi possível copiar o código.');
+            } finally {
+                document.body.removeChild(textarea);
+            }
+        }
+
+        // ============================================================
+        // Tema Claro / Escuro
+        // ============================================================
+        function initTheme() {
+            const saved = localStorage.getItem('issoprocura_theme') || localStorage.getItem('cosearch_theme');
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+                document.documentElement.classList.remove('light');
+            } else {
+                document.documentElement.classList.remove('dark');
+                document.documentElement.classList.add('light');
+            }
+        }
+
+        function toggleTheme() {
+            const html = document.documentElement;
+            const isDark = html.classList.contains('dark');
+            if (isDark) {
+                html.classList.remove('dark');
+                html.classList.add('light');
+                localStorage.setItem('issoprocura_theme', 'light');
+            } else {
+                html.classList.add('dark');
+                html.classList.remove('light');
+                localStorage.setItem('issoprocura_theme', 'dark');
+            }
+            // Garante atualização visual dos ícones e do fundo em qualquer navegador
+            document.body.style.colorScheme = html.classList.contains('dark') ? 'dark' : 'light';
+        }
+        window.toggleTheme = toggleTheme;
+        // ============================================================
+        async function loadServerStatus() {
+            try {
+                const response = await fetch('/api/status');
+                if (!response.ok) throw new Error(`HTTP_${response.status}`);
+                const status = await response.json();
+                currentConfig = {
+                    model: status.model || DEFAULT_MODEL,
+                    configured: Boolean(status.configured)
+                };
+            } catch (error) {
+                currentConfig = { model: DEFAULT_MODEL, configured: false };
+            }
+            updateStatusUI();
+        }
+
+        function updateStatusUI() {
+            const badge = document.getElementById('api-status-badge');
+
+            if (currentConfig.configured) {
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 border border-green-200 dark:border-green-800/50 cursor-pointer hover:opacity-80 transition';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-green-500"></span> API Conectada (${escapeHtml(currentConfig.model)})`;
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50 cursor-pointer hover:opacity-80 transition';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span> Modo Demonstração`;
+            }
+        }
+
+        function openSettings() {
+            document.getElementById('settings-status').textContent = currentConfig.configured
+                ? 'Conectado'
+                : 'Token não configurado';
+            document.getElementById('settings-model').textContent = currentConfig.model;
+            const modal = document.getElementById('settings-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettings() {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+
+        // ============================================================
+        // Transição de Views & Envio de Perguntas
+        // ============================================================
+        function switchToChatView() {
+            document.getElementById('home-header').classList.add('hidden');
+            document.getElementById('home-view').classList.add('hidden');
+            document.getElementById('home-footer').classList.add('hidden');
+            document.getElementById('chat-header').classList.remove('hidden');
+            document.getElementById('chat-view').classList.remove('hidden');
+        }
+
+        function resetToHome() {
+            document.getElementById('chat-header').classList.add('hidden');
+            document.getElementById('chat-view').classList.add('hidden');
+            document.getElementById('home-header').classList.remove('hidden');
+            document.getElementById('home-view').classList.remove('hidden');
+            document.getElementById('home-footer').classList.remove('hidden');
+            document.getElementById('home-input').focus();
+        }
+
+        function newConversation() {
+            conversationHistory = [];
+            document.getElementById('messages-container').innerHTML = '';
+            document.getElementById('home-input').value = '';
+            document.getElementById('chat-input').value = '';
+            resetToHome();
+            showToast('Nova conversa iniciada.');
+        }
+
+        function setMode(mode) {
+            activeMode = mode;
+        }
+
+        function triggerCodeMode() {
+            activeMode = 'code';
+            const input = document.getElementById('home-input');
+            const query = input.value.trim();
+            if (query) {
+                submitPrompt(query);
+            } else {
+                input.placeholder = 'Descreva o código ou projeto criativo que deseja gerar...';
+                input.focus();
+                showToast('Modo Criativo / Código ativado!');
+            }
+        }
+
+        function quickPrompt(text) {
+            document.getElementById('home-input').value = text;
+            activeMode = 'default';
+            submitPrompt(text);
+        }
+
+        function handleHomeSubmit(event) {
+            event.preventDefault();
+            const query = document.getElementById('home-input').value.trim();
+            if (!query) return;
+            submitPrompt(query);
+        }
+
+        function handleChatSubmit(event) {
+            event.preventDefault();
+            const input = document.getElementById('chat-input');
+            const query = input.value.trim();
+            if (!query) return;
+            input.value = '';
+            submitPrompt(query);
+        }
+
+        // ============================================================
+        // Lógica Principal de Mensagens & API
+        // ============================================================
+        async function submitPrompt(userText) {
+            if (isRequesting) return;
+
+            switchToChatView();
+            appendUserMessage(userText);
+
+            const systemPrompt = activeMode === 'code'
+                ? 'Você é o IssoProcura, um assistente especialista em engenharia de software e soluções criativas alimentado pelo GitHub Copilot. Responda em Português do Brasil com foco em código limpo, boas práticas e exemplos bem explicados.'
+                : 'Você é o IssoProcura, um assistente inteligente estilo busca conversacional alimentado pelo GitHub Copilot. Responda de forma clara, objetiva e bem estruturada em Português do Brasil.';
+
+            if (conversationHistory.length === 0) {
+                conversationHistory.push({ role: 'system', content: systemPrompt });
+            }
+            conversationHistory.push({ role: 'user', content: userText });
+
+            const typingId = appendTypingIndicator();
+            isRequesting = true;
+
+            if (!currentConfig.configured) {
+                setTimeout(() => {
+                    removeElement(typingId);
+                    appendDemoResponse(userText);
+                    isRequesting = false;
+                }, 950);
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        messages: conversationHistory,
+                        temperature: activeMode === 'code' ? 0.3 : 0.7
+                    })
+                });
+
+                if (!response.ok) {
+                    const errorText = await response.text().catch(() => '');
+                    throw new Error(`HTTP_${response.status}:${errorText}`);
+                }
+
+                const data = await response.json();
+                const assistantReply = data.content || 'Nenhuma resposta retornada pelo modelo.';
+
+                conversationHistory.push({ role: 'assistant', content: assistantReply });
+                removeElement(typingId);
+                appendAssistantMessage(assistantReply, data.model || currentConfig.model);
+
+            } catch (error) {
+                removeElement(typingId);
+                appendErrorMessage(error);
+            } finally {
+                isRequesting = false;
+            }
+        }
+
+        // ============================================================
+        // Renderização dos Cards de Mensagem
+        // ============================================================
+        function appendUserMessage(text) {
+            const container = document.getElementById('messages-container');
+            const div = document.createElement('div');
+            div.className = 'flex justify-end';
+            div.innerHTML = `
+                <div class="max-w-[85%] sm:max-w-[75%] bg-[#f1f3f4] dark:bg-[#303134] text-[#202124] dark:text-[#e8eaed] px-5 py-3 rounded-2xl rounded-tr-sm text-sm sm:text-base shadow-sm">
+                    ${escapeHtml(text)}
+                </div>
+            `;
+            container.appendChild(div);
+            scrollToBottom();
+        }
+
+        function appendTypingIndicator() {
+            const id = 'typing-' + Date.now();
+            const container = document.getElementById('messages-container');
+            const div = document.createElement('div');
+            div.id = id;
+            div.className = 'flex items-start gap-3';
+            div.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-gBlue via-gGreen to-gYellow flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm">
+                    I
+                </div>
+                <div class="bg-white dark:bg-[#292a2d] border border-gray-200 dark:border-[#3c4043] px-5 py-3.5 rounded-2xl rounded-tl-sm shadow-sm flex items-center gap-2 text-sm text-gray-500 dark:text-gray-400">
+                    <span>Pensando</span>
+                    <div class="flex gap-1 items-center mt-0.5">
+                        <span class="w-1.5 h-1.5 bg-gBlue rounded-full typing-dot"></span>
+                        <span class="w-1.5 h-1.5 bg-gRed rounded-full typing-dot"></span>
+                        <span class="w-1.5 h-1.5 bg-gGreen rounded-full typing-dot"></span>
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+            scrollToBottom();
+            return id;
+        }
+
+        function appendAssistantMessage(markdownText, modelName) {
+            const container = document.getElementById('messages-container');
+            const div = document.createElement('div');
+            div.className = 'flex items-start gap-3';
+            const htmlContent = marked.parse(markdownText);
+
+            div.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-gBlue via-gGreen to-gYellow flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm">
+                    I
+                </div>
+                <div class="flex-1 min-w-0 bg-white dark:bg-[#292a2d] border border-gray-200 dark:border-[#3c4043] p-5 rounded-2xl rounded-tl-sm shadow-sm">
+                    <div class="flex items-center justify-between mb-2 pb-2 border-b border-gray-100 dark:border-[#3c4043]/60">
+                        <span class="text-xs font-semibold text-gray-700 dark:text-gray-200">IssoProcura Copilot</span>
+                        <span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-gray-100 dark:bg-[#3c4043] text-gray-500 dark:text-gray-300">${escapeHtml(modelName)}</span>
+                    </div>
+                    <div class="markdown-body text-sm sm:text-[15px] text-[#202124] dark:text-[#e8eaed]">
+                        ${htmlContent}
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+            scrollToBottom();
+        }
+
+        function appendDemoResponse(userText) {
+            const demoMarkdown = `Olá! Você enviou: **"${userText}"**
+
+Como o token do servidor não está configurado no momento, estou operando em **Modo Demonstração**.
+
+### Como conectar o GitHub Models:
+1. Copie \`.env.example\` para \`.env\`.
+2. Defina \`GITHUB_MODELS_TOKEN\` no servidor.
+3. Execute \`npm start\` e abra \`http://localhost:3000\`.
+
+Exemplo seguro pelo backend:
+\`\`\`javascript
+const response = await fetch("/api/chat", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    messages: [{ role: "user", content: "${userText.replace(/"/g, '\\"')}" }]
+  })
+});
+\`\`\``;
+
+            const container = document.getElementById('messages-container');
+            const div = document.createElement('div');
+            div.className = 'flex items-start gap-3';
+            const htmlContent = marked.parse(demoMarkdown);
+
+            div.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-amber-500 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm">
+                    I
+                </div>
+                <div class="flex-1 min-w-0 bg-amber-50/40 dark:bg-amber-900/10 border border-amber-200 dark:border-amber-800/50 p-5 rounded-2xl rounded-tl-sm shadow-sm">
+                    <div class="flex items-center justify-between mb-2 pb-2 border-b border-amber-200/60 dark:border-amber-800/40">
+                        <span class="text-xs font-semibold text-amber-800 dark:text-amber-300">Modo Demonstração (Sem Chave)</span>
+                        <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">Simulação</span>
+                    </div>
+                    <div class="markdown-body text-sm sm:text-[15px] text-[#202124] dark:text-[#e8eaed]">
+                        ${htmlContent}
+                    </div>
+                    <div class="mt-4 pt-3 border-t border-amber-200/60 dark:border-amber-800/40 flex flex-wrap gap-2">
+                        <button onclick="openSettings()" class="px-4 py-2 rounded-full bg-gBlue text-white text-xs font-medium hover:bg-blue-600 shadow-sm transition flex items-center gap-1.5">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                            Configurar Chave da API
+                        </button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+            scrollToBottom();
+        }
+
+        function appendErrorMessage(error) {
+            let title = 'Erro ao conectar com a API';
+            let tip = 'Verifique sua conexão, a URL do endpoint e se o modelo digitado está correto.';
+
+            if (error.message.startsWith('HTTP_401')) {
+                title = 'Erro 401 — Token inválido ou não autorizado';
+                tip = 'Seu token pode estar expirado ou sem permissão para o GitHub Models. Gere um novo Personal Access Token no GitHub e atualize GITHUB_MODELS_TOKEN no arquivo .env.';
+            } else if (error.message.startsWith('HTTP_503')) {
+                title = 'Servidor não configurado';
+                tip = 'Defina GITHUB_MODELS_TOKEN no arquivo .env e reinicie o servidor com npm start.';
+            } else if (error.message.startsWith('HTTP_404')) {
+                title = 'Erro 404 — Endpoint ou Modelo não encontrado';
+                tip = 'Confirme se a URL do endpoint e o nome do modelo (ex: gpt-4o) estão corretos nas Configurações.';
+            } else if (error.message.startsWith('HTTP_429')) {
+                title = 'Erro 429 — Limite de requisições atingido';
+                tip = 'Você atingiu o limite de uso temporário da API. Aguarde alguns instantes e tente novamente.';
+            } else if (error.name === 'TypeError' && error.message.includes('Failed to fetch')) {
+                title = 'Erro de Rede ou CORS bloqueado pelo navegador';
+                tip = 'Alguns endpoints (como api.githubcopilot.com) bloqueiam requisições diretas do navegador por CORS. Experimente usar o endpoint do GitHub Models (https://models.inference.ai.azure.com/chat/completions) ou um proxy local.';
+            }
+
+            const container = document.getElementById('messages-container');
+            const div = document.createElement('div');
+            div.className = 'flex items-start gap-3';
+            div.innerHTML = `
+                <div class="w-8 h-8 rounded-full bg-red-500 flex items-center justify-center text-white text-xs font-bold shrink-0 shadow-sm">
+                    !
+                </div>
+                <div class="flex-1 min-w-0 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800/50 p-5 rounded-2xl rounded-tl-sm shadow-sm text-sm">
+                    <h3 class="font-semibold text-red-700 dark:text-red-300 mb-1">${escapeHtml(title)}</h3>
+                    <p class="text-red-600/90 dark:text-red-200/90 text-xs sm:text-sm leading-relaxed mb-3">${escapeHtml(tip)}</p>
+                    <button onclick="openSettings()" class="px-3.5 py-1.5 rounded-full bg-red-600 text-white text-xs font-medium hover:bg-red-700 transition">
+                        Abrir Configurações
+                    </button>
+                </div>
+            `;
+            container.appendChild(div);
+            scrollToBottom();
+        }
+
+        // ============================================================
+        // Utilitários
+        // ============================================================
+        function removeElement(id) {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        }
+
+        function scrollToBottom() {
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.remove('hidden', 'translate-y-4', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('translate-y-4', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 2800);
+        }
+    </script>
+</body>
+</html>

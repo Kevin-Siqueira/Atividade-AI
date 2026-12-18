@@ -1,0 +1,12 @@
+{
+  "name": "isso-procura",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interface web integrada ao GitHub Models.",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
